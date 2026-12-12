@@ -1,14 +1,16 @@
 """Decrypt runs the phone uploaded through the Focus log form.
-Usage: FOCUS_PASS=... python3 tools/pull.py <rows.json> <out_dir> [<db dump of "runs">]
-rows.json = the "Form Responses 1" values as a JSON list of rows ([timestamp, blob], header row allowed).
+Usage: FOCUS_PASS=... python3 tools/pull.py <rows.csv|rows.json> <out_dir> [<db dump of "runs">]
+rows = the Focus runs sheet: its CSV export (Drive download_file_content, exportMimeType text/csv, saves to a file)
+or a JSON list of rows ([timestamp, blob]); a header row is fine.
 Writes out_dir/upserts/<id>.json (one run document each, ready for db_write_files set on runs/<id>),
 out_dir/deletes.json (ids the phone deleted) and prints a summary. Rows that fail to decrypt are junk and skipped.
 Test records (test: true) are reported and skipped. With a db dump, runs already identical in the database are skipped."""
-import json, os, sys
+import csv, json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from focuscrypt import decrypt
 
-rows, out = json.load(open(sys.argv[1])), sys.argv[2]
+src, out = sys.argv[1], sys.argv[2]
+rows = list(csv.reader(open(src, newline=""))) if src.endswith(".csv") else json.load(open(src))
 have = {}
 if len(sys.argv) > 3:
     for line in open(sys.argv[3]):
