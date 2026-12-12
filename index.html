@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Focus</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Focus">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#bfe3ee">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e4eee9);--sea:light-dark(#bfe3ee,#153c4c);--br:light-dark(#a8551b,#e39a5f);--mg:light-dark(#d6127e,#ff5cb3);--mut:light-dark(#4b5d66,#9db1b9);--ln:light-dark(#13242e26,#e4eee926)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--sea)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+p{margin:0}
+.wrap{display:block;max-width:1240px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mg);outline-offset:2px}
+.btn{min-height:52px;padding:0 26px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:800;font-size:17px}
+.ghost{min-height:44px;padding:0 18px;border:2px solid var(--ink);border-radius:999px;background:none;font-weight:800}
+.hide{display:none!important}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sea);padding-top:env(safe-area-inset-top,0px)}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-weight:800;font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:end;padding-block:12px 36px}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.lede{margin-top:14px;max-width:56ch;font-size:17px}
+.last{background:var(--bg);border-radius:18px;padding:18px 20px 16px}
+.last .n{font-size:64px;font-weight:800;line-height:1;color:var(--mg)}
+.last .l{font-weight:800;font-size:19px}
+.scale{position:relative;display:grid;grid-template-columns:repeat(4,1fr);height:12px;border:2px solid var(--ink);margin-top:24px}
+.scale span:nth-child(odd){background:var(--ink)}
+.mk{position:absolute;top:-19px;border:8px solid transparent;border-top-color:var(--mg);transform:translateX(-50%)}
+.sl{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-top:4px}
+@media(max-width:720px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top">
+ <div class="wrap brand"><span>Focus</span><span class="mut" id="sync"></span></div>
+ <div class="wrap hero">
+  <div>
+   <h1>Focus check</h1>
+   <p class="lede">Three timed tasks, about 4 minutes. No questions about how you feel: the 1 to 5 score comes only from your taps, timed to the millisecond.</p>
+  </div>
+  <div class="last">
+   <div class="mut" id="lastWhen">Last run</div>
+   <div><span class="n" id="lastN">-</span> <span class="l" id="lastL">No runs yet</span></div>
+   <div class="scale"><span></span><span></span><span></span><span></span><i class="mk hide" id="mk"></i></div>
+   <div class="sl"><span>1 sharp</span><span>2</span><span>3</span><span>4</span><span>5 scattered</span></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.lock{position:fixed;inset:0;z-index:60;background:var(--sea);display:grid;place-items:center;padding:24px}
+.lock form{width:min(420px,100%);background:var(--bg);border-radius:18px;padding:24px;display:grid;gap:12px}
+.lock h2{font-size:30px}
+.lock input{min-height:52px;padding:0 14px;border:2px solid var(--ink);border-radius:12px;background:none;font-size:17px}
+.err{color:var(--mg);font-weight:600}
+</style>
+<div class="lock hide" id="lock">
+ <form id="lockF" autocomplete="on">
+  <h2>Focus</h2>
+  <p class="mut">Enter the passphrase once. This phone remembers it.</p>
+  <input type="text" name="username" value="focus" autocomplete="username" class="hide" aria-hidden="true" tabindex="-1">
+  <label for="pass" class="mut" style="font-weight:600">Passphrase</label>
+  <input id="pass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+  <div class="err" id="lockErr"></div>
+  <button class="btn" type="submit">Open</button>
+ </form>
+</div>
+
+<style>
+.sec{padding-block:36px}
+.sec h2{font-size:clamp(28px,4vw,36px)}
+.steps{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:70fr 80fr 70fr;gap:10px}
+.steps li{border-top:8px solid var(--ink);padding:12px 4px 0}
+.steps li:nth-child(2){border-color:var(--br)}
+.steps b{display:block;font-size:20px;font-weight:800;margin:2px 0 4px}
+.steps .t{font-weight:600;color:var(--mg)}
+.facts{display:flex;flex-wrap:wrap;gap:18px 32px;margin:28px 0;padding:18px 0;border-block:1px solid var(--ln)}
+.facts fieldset{border:0;margin:0;padding:0}
+.facts legend,.lb{display:block;font-size:14px;font-weight:600;color:var(--mut);padding:0;margin-bottom:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips label{position:relative}
+.chips input{position:absolute;inset:0;margin:0;opacity:0}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:999px;font-weight:600}
+.chips input:checked+span{background:var(--ink);color:var(--bg)}
+.chips input:focus-visible+span{outline:3px solid var(--mg);outline-offset:2px}
+#fSleep{width:6.5em;min-height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:12px;background:none;font-size:16px}
+.fnote{flex-basis:100%;font-size:14px}
+.go{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center}
+.note{font-weight:600;color:var(--mg)}
+.tip{margin-top:16px;max-width:70ch;font-size:15px}
+@media(max-width:640px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap sec" id="start">
+ <h2>Today's run</h2>
+ <ol class="steps">
+  <li><span class="t">1 · 70 s</span><b>Reaction time</b>Tap the instant a dot appears. Counts lapses, jumped starts and how much your speed wobbles.</li>
+  <li><span class="t">2 · 80 s</span><b>Stop on 3</b>Tap for every digit except 3. Counts impulsive taps and missed taps.</li>
+  <li><span class="t">3 · 70 s</span><b>2-back</b>Tap when a letter matches the one two back. Measures working memory.</li>
+ </ol>
+ <div class="facts">
+  <fieldset><legend>How scattered do you feel right now?</legend><div class="chips"><label><input type="radio" name="felt" value="1"><span>Low</span></label><label><input type="radio" name="felt" value="2"><span>Low/medium</span></label><label><input type="radio" name="felt" value="3"><span>Medium</span></label><label><input type="radio" name="felt" value="4"><span>Medium/high</span></label><label><input type="radio" name="felt" value="5"><span>High</span></label></div></fieldset>
+  <div><label class="lb" for="fSleep">Hours slept</label><input id="fSleep" type="number" inputmode="decimal" min="0" max="16" step="0.5" placeholder="7.5"></div>
+  <fieldset><legend>Caffeine in last 3 h</legend><div class="chips"><label><input type="radio" name="caf" value="no"><span>No</span></label><label><input type="radio" name="caf" value="yes"><span>Yes</span></label></div></fieldset>
+  <fieldset><legend>Exercise in last 2 h</legend><div class="chips"><label><input type="radio" name="ex" value="no"><span>No</span></label><label><input type="radio" name="ex" value="yes"><span>Yes</span></label></div></fieldset>
+  <fieldset><legend>Meds today</legend><div class="chips"><label><input type="radio" name="med" value="no"><span>No</span></label><label><input type="radio" name="med" value="yes"><span>Yes</span></label><label><input type="radio" name="med" value="none"><span>Not on meds</span></label></div></fieldset>
+  <p class="mut fnote">All optional, saved with the run but never scored. Rate how you feel before the test so the score can't sway you; over time the chart shows whether the test tracks your own read.</p>
+ </div>
+ <div class="go"><button class="btn" id="go" type="button">Start the 4-minute test</button><span class="note" id="note"></span></div>
+ <p class="tip mut">Use the same device and a similar time of day so days compare fairly. Tap with the same thumb every time. Leaving the app mid-test stops it.</p>
+</section>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px 48px}
+.big{font-size:clamp(100px,20vw,168px);font-weight:800;line-height:.85;color:var(--mg)}
+.big small{font-size:.3em;color:var(--ink)}
+#rLab{font-size:clamp(28px,4vw,40px);margin-top:14px}
+#rCmp{margin-top:10px;font-size:17px}
+#rSave{margin-top:10px;font-weight:600}
+.res h3{font-size:20px;margin-bottom:4px}
+.dr{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:2px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--ln)}
+.dr b{font-weight:600}
+.bar{height:14px;border-radius:7px;background:var(--ln);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--br)}
+.dr.top .bar i{background:var(--mg)}
+.dr small{grid-column:2;color:var(--mut);font-size:14px}
+.raw{margin-top:22px}
+.raw summary,.how summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.raw table{border-collapse:collapse;width:100%;font-size:15px}
+.raw td{padding:6px 0;border-top:1px solid var(--ln);vertical-align:top}
+.raw td+td{text-align:right;font-weight:600;padding-left:12px}
+@media(max-width:760px){.res{grid-template-columns:minmax(0,1fr)}.dr{grid-template-columns:8em minmax(0,1fr)}}
+</style>
+<section class="wrap sec hide" id="result">
+ <div class="res">
+  <div>
+   <div class="big" id="rNum"></div>
+   <h2 id="rLab"></h2>
+   <p id="rCmp" class="mut"></p>
+   <p id="rSave"></p>
+   <div class="go" style="margin-top:20px"><button class="btn" id="again" type="button">Done</button></div>
+  </div>
+  <div>
+   <h3>Where the score came from</h3>
+   <p class="mut" style="font-size:14px">Longer bar means more scattered on that skill.</p>
+   <div id="rDom"></div>
+   <details class="raw"><summary>Raw numbers</summary><table id="rRaw"></table></details>
+  </div>
+ </div>
+</section>
+
+<style>
+.hist{border-top:8px solid var(--ink)}
+.hh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px}
+.hh .r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.cw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;margin-top:22px}
+.ya{display:flex;flex-direction:column;justify-content:space-between;height:170px;font-size:13px;font-weight:600;color:var(--mut);line-height:1}
+.chart{display:flex;align-items:flex-end;gap:4px;height:170px;border-bottom:2px solid var(--ink);background:repeating-linear-gradient(to top,var(--ln) 0 1px,transparent 1px 20%)}
+.col{position:relative;display:flex;align-items:flex-end;flex:1 1 0;max-width:30px;height:100%}
+.col i{width:100%;background:var(--ink);border-radius:3px 3px 0 0}
+.col.now i{background:var(--mg)}
+.col.bad i{opacity:.35}
+.fx{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;font-style:normal;color:var(--br);white-space:nowrap}
+.cap{margin-top:8px;font-size:14px}
+.fl{display:inline-flex;align-items:center;gap:8px;margin-top:4px;font-size:14px;color:var(--mut)}
+.fl select{min-height:44px;padding:0 8px;border:2px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px}
+.xa{grid-column:2;display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut);margin-top:24px}
+#list{margin-top:26px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--ln)}
+.row .d{font-weight:600}
+.row .m{font-size:14px;color:var(--mut)}
+.row .sc{font-size:30px;font-weight:800}
+.del{min-width:44px;min-height:44px;padding:0 12px;border:2px solid var(--ln);border-radius:22px;background:none;color:var(--mut);font-weight:800}
+.del.sure{border-color:var(--mg);color:var(--mg)}
+.how{margin-top:30px;max-width:72ch}
+.how p,.how ul{margin:10px 0;font-size:15px}
+.how li{margin:4px 0}
+</style>
+<section class="wrap sec hist" id="hist">
+ <div class="hh"><h2>Your runs</h2><div class="r"><span class="mut" id="hNote">Loading runs…</span><button class="ghost hide" id="up" type="button">Upload</button></div></div>
+ <div class="cw">
+  <div class="ya"><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span><span></span></div>
+  <div class="chart" id="chart"></div>
+  <div class="xa" id="xa"></div>
+ </div>
+ <p class="mut cap">Bars are test scores. The letters under each bar are how you said you felt: L, L/M, M, M/H or H.</p>
+ <div id="list"></div>
+ <details class="how">
+  <summary>How the score works</summary>
+  <p>Every number comes from what you tapped and when. Each skill gets a share from 0 (sharp) to 1 (very scattered), they are weighted, and the score is 1 + 4 × the weighted total.</p>
+  <ul>
+   <li><b>Steadiness, 25%.</b> How much your reaction times swing around your own average in tasks 1 and 2. This swing is the most consistent lab marker of attention lapses. 18% or less counts 0, 45% or more counts full.</li>
+   <li><b>Sustained focus, 20%.</b> Reactions slower than half a second, or missed, in task 1. 3% of trials counts 0, 30% counts full.</li>
+   <li><b>Impulse control, 20%.</b> Taps on a 3 in task 2 (15% counts 0, 60% counts full), plus tapping before the dot in task 1.</li>
+   <li><b>Missed taps, 15%.</b> Digits you should have tapped but didn't. 2% counts 0, 15% counts full.</li>
+   <li><b>Working memory, 20%.</b> 2-back matches caught minus false taps. 0.85 counts 0, 0.35 counts full.</li>
+  </ul>
+  <p>How you said you felt (low to high) is saved beside the score and charted against it, but never changes it. You can set or fix it on any past run.</p>
+  <p>Every run is kept on this phone and uploaded, encrypted, as soon as there is a connection. Runs from other devices show up here after they are synced.</p>
+  <p>This is not a diagnosis. The cut-offs are rough adult reference points, not clinical norms, so your own trend over a couple of weeks is the useful signal. Sleep, caffeine, stress and time of day all move these numbers.</p>
+ </details>
+</section>
+
+<style>
+.stage{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sbar{display:flex;align-items:center;gap:14px;padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px;background:var(--sea);font-weight:800}
+.prog{flex:1;height:8px;border-radius:4px;background:var(--ln);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--mg)}
+.sbar button{min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:22px;background:none;font-weight:800}
+.sbody{position:relative;display:grid;place-items:center;padding:20px;cursor:pointer}
+.intro{max-width:540px;cursor:default}
+.intro h2{font-size:32px}
+.intro p{margin:14px 0 22px;font-size:18px}
+.demo{display:flex;gap:18px;font-size:44px;font-weight:800;margin-bottom:24px}
+.demo:empty{display:none}
+.demo .on{color:var(--mg)}
+.stim{display:grid;place-items:center;font-weight:800}
+.dot{width:150px;height:150px;border-radius:50%;background:var(--mg);display:grid;place-items:center;color:#fff;font-size:34px}
+.dig,.let{line-height:1}
+.let{font-size:128px}
+.mask{position:relative;width:88px;height:88px;border:10px solid var(--ink);border-radius:50%}
+.mask::before,.mask::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:10px;margin-left:-5px;background:var(--ink);transform:rotate(45deg)}
+.mask::after{transform:rotate(-45deg)}
+.cd{font-size:80px;color:var(--mut)}
+.hint{position:absolute;left:0;right:0;bottom:14%;text-align:center;font-size:19px;font-weight:600;color:var(--mut)}
+</style>
+<div class="stage hide" id="stage">
+ <div class="sbar"><span id="sName"></span><span class="prog"><i id="sProg"></i></span><button id="sQuit" type="button">Stop</button></div>
+ <div class="sbody">
+  <div class="intro hide" id="sIntro"><h2 id="iTitle"></h2><p id="iText"></p><div class="demo" id="iDemo"></div><button class="btn" id="iGo" type="button">Start</button></div>
+  <div class="stim" id="sStim"></div>
+  <div class="hint" id="sHint" aria-live="polite"></div>
+ </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),stim=$('sStim'),hint=$('sHint'),prog=$('sProg');
+const BANDS=['Sharp','Mostly steady','Some drift','Scattered','Very scattered'];
+const FELT=['Low','Low/medium','Medium','Medium/high','High'],FS=['L','L/M','M','M/H','H'];
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSesE46Vb1CKkrmL8jgKKdi0Jh6RykDG_j_A1d5FEyiVQ4dvAA/formResponse',FIELD='entry.1277035525';
+const K_PASS='focus-pass',K_LOCAL='focus-local',K_SEED='focus-seed';
+const feltOk=f=>Number.isInteger(f)&&f>=1&&f<=5;
+let onTap=null,fin=null,aborted=false,running=false,input='',runs=[],seed=[],seedBuilt=0,local={},pass=null,uploading=false;
+const now=()=>performance.now();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const frame=()=>new Promise(r=>requestAnimationFrame(r));
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const med=a=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const cv=a=>{if(a.length<3)return 0;const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)))/m};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=x=>Math.round(x*100)/100;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const bandOf=r=>Math.min(5,Math.max(1,Math.round(r)));
+
+/* storage: this phone keeps its own runs and edits in localStorage; seed = history synced from Claude */
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);return true}catch(e){return false}};
+function loadLocal(){try{local=JSON.parse(lsGet(K_LOCAL)||'{}')||{}}catch(e){local={}}}
+function saveLocal(){return lsSet(K_LOCAL,JSON.stringify(local))}
+function merge(){
+ const m=new Map(seed.map(r=>[r.id,r]));
+ for(const id in local){const x=local[id];if(x.deleted)m.delete(id);else m.set(id,Object.assign({},x.run,{id}))}
+ runs=[...m.values()].filter(r=>r&&r.ts).sort((a,b)=>a.ts<b.ts?1:-1);
+}
+const pending=()=>Object.values(local).filter(x=>!x.up).length;
+/* once Claude has pulled an upload and rebuilt the history after it, the synced copy wins */
+function prune(){let n=0;for(const id in local){const x=local[id];if(x.up&&x.ed<seedBuilt){delete local[id];n++}}if(n)saveLocal()}
+
+/* crypto: AES-256-GCM, key = PBKDF2-SHA256(passphrase, salt, iter); same blob format as tools/focuscrypt.py */
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64e=u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)};
+const keys=new Map();
+async function keyFor(salt,iter){const id=b64e(salt)+iter;if(!keys.has(id)){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);keys.set(id,await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']))}return keys.get(id)}
+async function decrypt(blob){const k=await keyFor(b64d(blob.salt),blob.iter);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(blob.iv)},k,b64d(blob.ct));return JSON.parse(new TextDecoder().decode(pt))}
+let upSalt=null;
+async function encrypt(obj){if(!upSalt)upSalt=crypto.getRandomValues(new Uint8Array(16));const iv=crypto.getRandomValues(new Uint8Array(12));const k=await keyFor(upSalt,250000);const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)));return JSON.stringify({v:1,iter:250000,salt:b64e(upSalt),iv:b64e(iv),ct:b64e(new Uint8Array(ct))})}
+
+/* upload: each pending record goes to the Focus log form as one encrypted response */
+function syncLine(){const p=pending();$('sync').textContent=p?p+' to upload':'';$('up').classList.toggle('hide',!p);$('up').disabled=uploading;$('up').textContent=uploading?'Uploading…':'Upload'}
+async function upload(){
+ if(uploading||!pass)return;const ids=Object.keys(local).filter(id=>!local[id].up);if(!ids.length){syncLine();return}
+ uploading=true;syncLine();let ok=0;
+ for(const id of ids){
+  const x=local[id];
+  const rec=x.deleted?{k:'focus',id,ed:x.ed,deleted:true}:{k:'focus',id,ed:x.ed,run:x.run};
+  if(x.test)rec.test=true;
+  try{const body=new URLSearchParams();body.set(FIELD,await encrypt(rec));await fetch(FORM,{method:'POST',mode:'no-cors',body});if(local[id]&&local[id].ed===x.ed){local[id].up=1;ok++}}
+  catch(e){break}
+ }
+ saveLocal();uploading=false;syncLine();renderHist();return ok;
+}
+$('up').addEventListener('click',upload);
+window.addEventListener('online',upload);
+
+function stamp(e){const n=now(),t=e&&e.timeStamp;return t>0&&Math.abs(n-t)<1000?t:n}
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();if(onTap){input=e.pointerType||'touch';onTap(stamp(e))}});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{if(!running||!onTap)return;if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat){input='keyboard';onTap(stamp(e))}}});
+
+function phase(ms,h){return new Promise(res=>{let done=false,tid=0;const end=v=>{if(done)return;done=true;clearTimeout(tid);onTap=null;fin=null;res(v)};tid=setTimeout(()=>end(null),Math.max(0,ms));fin=()=>end(null);onTap=t=>{const v=h?h(t):undefined;if(v!==undefined)end(v)}})}
+function chk(){if(aborted)throw new Error('stopped')}
+function abort(){if(!running)return;aborted=true;const f=fin;fin=null;if(f)f()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)abort();else if(pass){refresh();upload()}});
+$('sQuit').addEventListener('click',abort);
+
+function intro(name,title,text,demo){
+ $('sName').textContent=name;$('iTitle').textContent=title;$('iText').textContent=text;$('iDemo').innerHTML=demo||'';
+ stim.innerHTML='';hint.textContent='';prog.style.width='0';
+ $('sIntro').classList.remove('hide');$('iGo').focus();
+ return new Promise(res=>{fin=res;$('iGo').onclick=()=>{fin=null;$('sIntro').classList.add('hide');res()}});
+}
+async function countdown(){for(const n of [3,2,1]){chk();stim.innerHTML='<div class="cd">'+n+'</div>';await sleep(700)}chk();stim.innerHTML=''}
+
+async function pvt(){
+ await intro('Reaction time','1 of 3 · Reaction time','A magenta dot with a running counter pops up at random moments. Tap anywhere the instant you see it. Tapping before it shows counts against you.','');
+ await countdown();
+ const D=70000,t0=now(),rts=[];let n=0,fs=0,miss=0;
+ while(now()-t0<D){
+  chk();stim.innerHTML='';
+  await phase(2000+Math.random()*3000,()=>{fs++;hint.textContent='Too soon'});
+  chk();hint.textContent='';
+  stim.innerHTML='<div class="dot"><b id="ctr">0</b></div>';
+  const ctr=$('ctr'),on=await frame();n++;
+  let live=true;const tick=()=>{if(!live)return;ctr.textContent=Math.max(0,Math.round(now()-on));requestAnimationFrame(tick)};tick();
+  const t=await phase(3000,x=>x);live=false;chk();
+  if(t===null){miss++;ctr.textContent='-';hint.textContent='Missed'}
+  else{const rt=t-on;if(rt<100){fs++;hint.textContent='Too soon'}else{rts.push(rt);ctr.textContent=Math.round(rt)}}
+  prog.style.width=Math.min(100,(now()-t0)/D*100)+'%';
+  await sleep(600);
+ }
+ prog.style.width='100%';hint.textContent='';
+ const slow=rts.filter(r=>r>500).length;
+ return {n,fs,miss,lapses:slow+miss,median:Math.round(med(rts)),cv:r2(cv(rts)),rts:rts.map(x=>Math.round(x))};
+}
+
+function makeSart(N){const k=Math.round(N*.2),pos=new Set();while(pos.size<k){const p=2+Math.floor(Math.random()*(N-2));if(!pos.has(p-1)&&!pos.has(p+1))pos.add(p)}const o=[1,2,4,5,6,7,8,9],s=[];for(let i=0;i<N;i++){if(pos.has(i)){s.push(3);continue}let d;do{d=pick(o)}while(d===s[i-1]);s.push(d)}return s}
+async function sart(){
+ await intro('Stop on 3','2 of 3 · Stop on 3','Digits flash one at a time. Tap for every digit except 3. When a 3 shows, hold still. Keep a steady rhythm: speed and accuracy both count.','');
+ await countdown();
+ const N=70,T=1150,S=350,seq=makeSart(N),sizes=[60,80,100,124],rts=[];let om=0,com=0,ant=0;
+ for(let i=0;i<N;i++){
+  chk();const d=seq[i];
+  stim.innerHTML='<div class="dig" style="font-size:'+pick(sizes)+'px">'+d+'</div>';
+  const on=await frame();let tap=null;
+  const sw=setTimeout(()=>{stim.innerHTML='<div class="mask"></div>'},S);
+  await phase(T-(now()-on),x=>{if(tap===null)tap=x});
+  clearTimeout(sw);chk();
+  if(d===3){if(tap!==null)com++}
+  else if(tap===null)om++;
+  else{const rt=tap-on;if(rt<100)ant++;else rts.push(rt)}
+  prog.style.width=(i+1)/N*100+'%';
+ }
+ const nogo=seq.filter(x=>x===3).length,go=N-nogo;
+ return {n:N,go,nogo,om,com,ant,omRate:r2(om/go),comRate:r2(com/nogo),mean:Math.round(avg(rts)),cv:r2(cv(rts)),rts:rts.map(x=>Math.round(x))};
+}
+
+async function nback(){
+ await intro('2-back','3 of 3 · 2-back','Letters appear one at a time. Tap when a letter is the same as the one two letters before it, like the second K here. Otherwise do nothing. About one in three letters is a match.','<span>K</span><span>M</span><span class="on">K</span>');
+ await countdown();
+ const N=35,K=11,T=2000,S=500,L='BFHKMQRT',tg=new Set();
+ while(tg.size<K)tg.add(2+Math.floor(Math.random()*(N-2)));
+ const s=[];for(let i=0;i<N;i++){if(tg.has(i)){s.push(s[i-2]);continue}let c;do{c=pick(L)}while(i>=2&&c===s[i-2]);s.push(c)}
+ let hit=0,fa=0;hint.textContent='Tap when it matches 2 back';
+ for(let i=0;i<N;i++){
+  chk();stim.innerHTML='<div class="let">'+s[i]+'</div>';
+  const on=await frame();let tap=null;
+  const sw=setTimeout(()=>{stim.innerHTML=''},S);
+  await phase(T-(now()-on),x=>{if(tap===null)tap=x});
+  clearTimeout(sw);chk();
+  if(tg.has(i)){if(tap!==null)hit++}else if(tap!==null)fa++;
+  prog.style.width=(i+1)/N*100+'%';
+ }
+ hint.textContent='';
+ const non=N-K,hr=hit/K,far=fa/non;
+ return {n:N,k:K,hit,fa,non,hr:r2(hr),far:r2(far),score:r2(hr-far)};
+}
+
+function score(p,s,w){
+ const lin=(x,g,b)=>Math.max(0,Math.min(1,(x-g)/(b-g)));
+ const cvs=[p.cv,s.cv].filter(x=>x>0),wob=cvs.length?avg(cvs):0;
+ const lr=p.n?p.lapses/p.n:0,fr=p.n?p.fs/p.n:0;
+ const dom=[
+  {k:'steady',name:'Steadiness',w:.25,d:lin(wob,.18,.45),txt:'Reaction times swing '+Math.round(wob*100)+'% around your average'},
+  {k:'focus',name:'Sustained focus',w:.2,d:lin(lr,.03,.3),txt:p.lapses+' of '+p.n+' reactions slower than 0.5 s or missed'},
+  {k:'impulse',name:'Impulse control',w:.2,d:.75*lin(s.comRate,.15,.6)+.25*lin(fr,0,.2),txt:s.com+' of '+s.nogo+' taps on a 3, '+p.fs+' jumped starts'},
+  {k:'slips',name:'Missed taps',w:.15,d:lin(s.omRate,.02,.15),txt:s.om+' of '+s.go+' digits not tapped'},
+  {k:'memory',name:'Working memory',w:.2,d:lin(w.score,.85,.35),txt:w.hit+' of '+w.k+' matches caught, '+w.fa+' false taps'}
+ ];
+ const c=dom.reduce((a,x)=>a+x.d*x.w,0),rating=Math.round((1+4*c)*10)/10;
+ return {dom,rating,band:bandOf(rating)};
+}
+
+function localParts(d){const z=x=>String(x).padStart(2,'0');return {day:d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()),time:z(d.getHours())+':'+z(d.getMinutes())}}
+const newId=()=>'ph'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+function showResult(p,s,w,ctx){
+ const sc=score(p,s,w),d=new Date(),lp=localParts(d);
+ const valid=!(p.n&&p.miss/p.n>.5)&&!(s.om/s.go>.5);
+ const prev=runs.filter(r=>typeof r.rating==='number'&&r.valid!==false&&d-new Date(r.ts)<14*864e5);
+ $('rNum').innerHTML=sc.rating.toFixed(1)+'<small>/5</small>';
+ $('rLab').textContent='Today: '+BANDS[sc.band-1];
+ if(prev.length>=3){const a=avg(prev.map(r=>r.rating)),df=sc.rating-a;$('rCmp').textContent=(Math.abs(df)<.15?'Level with':Math.abs(df).toFixed(1)+(df>0?' above':' below'))+' your 14-day average of '+a.toFixed(1)+(df>=.15?', so more scattered than usual.':df<=-.15?', so sharper than usual.':'.')}
+ else $('rCmp').textContent='After 3 runs this line compares today with your own 14-day average, which is the most useful read.';
+ if(feltOk(ctx.felt))$('rCmp').textContent+=' You said you felt '+FELT[ctx.felt-1].toLowerCase()+' ('+ctx.felt+' on this scale); the test says '+sc.rating.toFixed(1)+'.';
+ const mx=Math.max(...sc.dom.map(x=>x.d));
+ $('rDom').innerHTML=sc.dom.map(x=>'<div class="dr'+(x.d===mx&&mx>0?' top':'')+'"><b>'+x.name+'</b><div class="bar"><i style="width:'+Math.round(x.d*100)+'%"></i></div><small>'+esc(x.txt)+'</small></div>').join('');
+ const rows=[['Reaction time: median',p.median+' ms'],['Reaction time: slow or missed',p.lapses+' of '+p.n],['Reaction time: jumped starts',p.fs],['Reaction time: swing',Math.round(p.cv*100)+'%'],['Stop on 3: taps on a 3',s.com+' of '+s.nogo],['Stop on 3: digits missed',s.om+' of '+s.go],['Stop on 3: average speed',s.mean+' ms'],['Stop on 3: swing',Math.round(s.cv*100)+'%'],['2-back: matches caught',w.hit+' of '+w.k],['2-back: false taps',w.fa+' of '+w.non],['Input',input||'touch']];
+ $('rRaw').innerHTML=rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('');
+ const {felt,...facts}=ctx;
+ const doc={ts:d.toISOString(),day:lp.day,time:lp.time,rating:sc.rating,band:sc.band,felt:feltOk(felt)?felt:null,valid,domains:Object.fromEntries(sc.dom.map(x=>[x.k,r2(x.d)])),pvt:p,sart:s,nback:w,ctx:facts,input:input||'touch',device:matchMedia('(pointer:coarse)').matches?'touch screen':'computer',src:'focus app',v:1};
+ $('start').classList.add('hide');$('result').classList.remove('hide');
+ const id=newId();local[id]={run:doc,ed:Date.now(),up:0};
+ const kept=saveLocal();merge();renderHist();
+ $('rSave').textContent=kept?'Saved on this phone at '+doc.time+(doc.valid?'. Uploading…':', flagged low validity because many trials were missed. Uploading…'):'Not saved: this phone refused storage.';
+ if(kept)upload().then(()=>{$('rSave').textContent='Saved on this phone at '+doc.time+(local[id]&&local[id].up?' and uploaded.':'. It uploads when you are back online.')});
+ $('result').scrollIntoView({block:'start'});
+}
+
+function fmtDay(r){const d=new Date(r.ts);return isNaN(d)?String(r.day||''):d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}
+function factsOf(r){const c=r.ctx||{},a=[BANDS[bandOf(r.rating)-1]];if(c.sleep!=null&&c.sleep!=='')a.push(c.sleep+' h sleep');if(c.caf==='yes')a.push('caffeine');if(c.ex==='yes')a.push('exercised');if(c.med==='yes')a.push('meds taken');else if(c.med==='no')a.push('no meds');if(r.valid===false)a.push('low validity');if(r.src==='focus app')a.push('phone');return a.join(' · ')}
+let holdList=false;
+function feltSel(r){return '<label class="fl">Felt <select data-id="'+esc(r.id)+'"><option value="">not set</option>'+FELT.map((f,i)=>'<option value="'+(i+1)+'"'+(r.felt===i+1?' selected':'')+'>'+f+'</option>').join('')+'</select></label>'}
+function renderHist(){
+ const v=runs.filter(r=>typeof r.rating==='number'&&isFinite(r.rating));
+ const fv=v.filter(r=>feltOk(r.felt)&&r.valid!==false);
+ let note=v.length?v.length+(v.length>1?' runs':' run'):'No runs yet. Your first one lands here.';
+ if(fv.length>=3){const g=avg(fv.map(r=>r.rating-r.felt));note+=Math.abs(g)<.3?' · test matches how you feel':' · test runs '+Math.abs(g).toFixed(1)+(g<0?' below':' above')+' how you feel'}
+ $('hNote').textContent=note;syncLine();
+ const c=v.slice(0,matchMedia('(max-width:600px)').matches?14:30).reverse();
+ $('chart').innerHTML=c.map((r,i)=>'<span class="col'+(i===c.length-1?' now':'')+(r.valid===false?' bad':'')+'" title="'+esc(fmtDay(r)+' '+(r.time||'')+': test '+r.rating+(feltOk(r.felt)?', felt '+FELT[r.felt-1].toLowerCase():''))+'"><i style="height:'+Math.max(3,Math.min(100,r.rating/5*100))+'%"></i>'+(feltOk(r.felt)?'<em class="fx">'+FS[r.felt-1]+'</em>':'')+'</span>').join('');
+ $('xa').innerHTML=c.length?'<span>'+esc(fmtDay(c[0]))+'</span><span>'+esc(fmtDay(c[c.length-1]))+'</span>':'';
+ const a=document.activeElement;
+ if(a&&a.tagName==='SELECT'&&$('list').contains(a))holdList=true;
+ else $('list').innerHTML=v.slice(0,60).map(r=>'<div class="row"><div><div class="d">'+esc(fmtDay(r)+' · '+(r.time||''))+'</div><div class="m">'+esc(factsOf(r))+'</div>'+feltSel(r)+'</div><b class="sc">'+esc(r.rating.toFixed(1))+'</b><button class="del" type="button" data-id="'+esc(r.id)+'" aria-label="Delete this run">×</button></div>').join('');
+ const L=v[0];
+ if(L){const x=Math.min(5,Math.max(1,L.rating));$('lastN').textContent=L.rating.toFixed(1);$('lastL').textContent=BANDS[bandOf(L.rating)-1];$('lastWhen').textContent='Last run · '+fmtDay(L)+' '+(L.time||'');$('mk').style.left=(x-1)/4*100+'%';$('mk').classList.remove('hide')}
+ else{$('lastN').textContent='-';$('lastL').textContent='No runs yet';$('lastWhen').textContent='Last run';$('mk').classList.add('hide')}
+}
+const runById=id=>runs.find(r=>r.id===id);
+$('list').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;const r=runById(s.dataset.id);if(!r)return;const f=s.value?Number(s.value):null;local[r.id]={run:Object.assign({},r,{felt:f}),ed:Date.now(),up:0};saveLocal();merge();upload()});
+$('list').addEventListener('focusout',()=>{if(holdList){holdList=false;setTimeout(renderHist,0)}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Delete?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='×'}},4000);return}const id=b.dataset.id;local[id]={deleted:true,ed:Date.now(),up:0};saveLocal();merge();renderHist();upload()});
+
+/* open: passphrase once, then decrypt the synced history (cached for offline) */
+function askPass(msg){$('lock').classList.remove('hide');$('lockErr').textContent=msg||'';setTimeout(()=>$('pass').focus(),50)}
+$('lockF').addEventListener('submit',e=>{e.preventDefault();const p=$('pass').value.trim();if(!p)return;pass=p;keys.clear();refresh(true)});
+async function refresh(fromLock){
+ let blob=null;
+ try{const r=await fetch('seed.enc.json?t='+Date.now(),{cache:'no-store'});if(r.ok){blob=await r.json();lsSet(K_SEED,JSON.stringify(blob))}}catch(e){}
+ if(!blob){try{blob=JSON.parse(lsGet(K_SEED)||'null')}catch(e){blob=null}}
+ if(blob){
+  try{const d=await decrypt(blob);seed=Array.isArray(d.runs)?d.runs:[];seedBuilt=Number(d.built)||0;prune();lsSet(K_PASS,pass);$('lock').classList.add('hide');$('pass').value=''}
+  catch(e){lsSet(K_PASS,null);pass=null;keys.clear();return askPass(fromLock?"That passphrase didn't work. Try again.":'')}
+ }else if(fromLock){lsSet(K_PASS,pass);$('lock').classList.add('hide')}
+ merge();renderHist();
+ if(!blob)$('hNote').textContent+=' · offline, showing this phone only';
+}
+
+function readCtx(){const v=n=>{const x=document.querySelector('input[name='+n+']:checked');return x?x.value:''};const sl=parseFloat($('fSleep').value),fe=parseInt(v('felt'),10);return {sleep:isFinite(sl)?sl:null,caf:v('caf'),ex:v('ex'),med:v('med'),felt:feltOk(fe)?fe:null}}
+$('go').addEventListener('click',async()=>{
+ const ctx=readCtx();$('note').textContent='';
+ aborted=false;running=true;input='';stage.classList.remove('hide');document.body.style.overflow='hidden';
+ let res=null;
+ try{const p=await pvt(),s=await sart(),w=await nback();res=[p,s,w]}
+ catch(e){if(!aborted)console.error(e)}
+ running=false;onTap=null;fin=null;stage.classList.add('hide');document.body.style.overflow='';
+ if(res)showResult(res[0],res[1],res[2],ctx);
+ else{$('note').textContent='Stopped part-way, so nothing was saved.';$('go').focus()}
+});
+$('again').addEventListener('click',()=>{$('result').classList.add('hide');$('start').classList.remove('hide');$('start').scrollIntoView({block:'start'})});
+
+loadLocal();merge();renderHist();
+pass=lsGet(K_PASS);
+if(pass)refresh().then(upload);else askPass();
+}
+</script>
+</body>
+</html>
